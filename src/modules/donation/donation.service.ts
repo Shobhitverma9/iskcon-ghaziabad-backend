@@ -122,22 +122,31 @@ export class DonationService {
     const savedDonation = await donation.save()
     this.logger.log(`✅ Manual donation saved with ID: ${savedDonation._id}`);
 
-    // Trigger receipt generation and sending if completed
+    // Trigger receipt generation and sending if completed.
+    // IMPORTANT: This is intentionally fire-and-forget (no await).
+    // PDF generation + Cloudinary upload + Email + WhatsApp can take 30-90s on cold starts.
+    // If we await here, the frontend's 60s timeout triggers a retry, creating DUPLICATE donations
+    // and causing the WhatsApp concurrency lock to fire (skipping WhatsApp on the original).
     if (savedDonation.status === 'completed') {
-      try {
-        this.logger.log(`🚀 Triggering receipt service for manual donation ${savedDonation._id}...`);
-        if (savedDonation.receiptNumber) {
-          this.logger.log(`🔄 Using existing receipt number: ${savedDonation.receiptNumber}`);
-          await this.receiptService.resendReceipt(savedDonation._id.toString());
-          this.logger.log(`✅ Manual receipt resend successful for ${savedDonation._id}`);
-        } else {
-          this.logger.log(`🆕 Generating new receipt for ${savedDonation._id}`);
-          await this.receiptService.generateAndSendReceipt(savedDonation._id.toString());
-          this.logger.log(`✅ Manual receipt generation successful for ${savedDonation._id}`);
+      const donationIdStr = savedDonation._id.toString();
+      const hasReceiptNumber = !!savedDonation.receiptNumber;
+
+      (async () => {
+        try {
+          this.logger.log(`🚀 [Background] Triggering receipt service for manual donation ${donationIdStr}...`);
+          if (hasReceiptNumber) {
+            this.logger.log(`🔄 [Background] Using existing receipt number: ${savedDonation.receiptNumber}`);
+            await this.receiptService.resendReceipt(donationIdStr);
+            this.logger.log(`✅ [Background] Manual receipt resend successful for ${donationIdStr}`);
+          } else {
+            this.logger.log(`🆕 [Background] Generating new receipt for ${donationIdStr}`);
+            await this.receiptService.generateAndSendReceipt(donationIdStr);
+            this.logger.log(`✅ [Background] Manual receipt generation successful for ${donationIdStr}`);
+          }
+        } catch (error) {
+          this.logger.error(`❌ [Background] Failed to process manual receipt for ${donationIdStr}: ${error.message}`);
         }
-      } catch (error) {
-        this.logger.error(`❌ Failed to process manual receipt for ${savedDonation._id}: ${error.message}`);
-      }
+      })();
     }
 
     // Invalidate cache

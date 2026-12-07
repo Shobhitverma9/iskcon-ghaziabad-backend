@@ -508,11 +508,11 @@ ISKCON Ghaziabad Team
             const pdfBuffer = await this.generateReceiptPDF(donation, receiptNumber)
             this.logger.log(`✅ PDF generated successfully (${pdfBuffer.length} bytes)`)
 
-            // Upload to Cloudinary
-            this.logger.log(`☁️ Uploading receipt to Cloudinary...`)
+            // Upload to object storage (R2)
+            this.logger.log(`☁️ Uploading receipt to storage...`)
             const filename = `receipts/${receiptNumber.replace(/\s+/g, '_')}_${donationId}.pdf`
-            const receiptUrl = await this.storageService.uploadFile(pdfBuffer, filename, 'application/pdf', 'image')
-            this.logger.log(`✅ Uploaded to Cloudinary: ${receiptUrl}`)
+            const receiptUrl = await this.storageService.uploadFile(pdfBuffer, filename, 'application/pdf', 'raw')
+            this.logger.log(`✅ Uploaded receipt: ${receiptUrl}`)
 
             // Send email
             let emailDeliveryStatus = 'not_sent'
@@ -588,12 +588,12 @@ ISKCON Ghaziabad Team
         // Regenerate PDF buffer
         const pdfBuffer = await this.generateReceiptPDF(donation, donation.receiptNumber)
         
-        // Ensure a Cloudinary URL exists (critical for WhatsApp templates which require a link, not a buffer)
+        // Ensure a valid R2 storage URL exists (critical for WhatsApp templates which require a live link, not a buffer)
         let currentReceiptUrl = donation.receiptUrl;
-        if (!currentReceiptUrl) {
-            this.logger.log(`No receiptUrl found for donation ${donationId} during resend. Uploading to Cloudinary...`);
+        if (!currentReceiptUrl || (currentReceiptUrl.includes('res.cloudinary.com') && this.storageService.isConfigured())) {
+            this.logger.log(`Migrating/uploading receipt for donation ${donationId} during resend...`);
             const filename = `receipts/${donation.receiptNumber.replace(/\s+/g, '_')}_${donationId}.pdf`;
-            currentReceiptUrl = await this.storageService.uploadFile(pdfBuffer, filename, 'application/pdf', 'image');
+            currentReceiptUrl = await this.storageService.uploadFile(pdfBuffer, filename, 'application/pdf', 'raw');
             donation.receiptUrl = currentReceiptUrl;
         }
 
@@ -642,7 +642,7 @@ ISKCON Ghaziabad Team
         this.logger.log(`✅ Receipt ${donation.receiptNumber} resent for donation ${donationId}`)
     }
     /**
-     * Generate receipt PDF by donation ID and upload to Cloudinary
+     * Generate receipt PDF by donation ID and upload to storage (R2)
      */
     async generateReceiptPDFById(donationId: string): Promise<string> {
         const donation = await this.donationModel.findById(donationId)
@@ -651,7 +651,11 @@ ISKCON Ghaziabad Team
             throw new Error(`Donation ${donationId} not found`)
         }
 
-        if (donation.receiptUrl) {
+        if (donation.receiptUrl && !donation.receiptUrl.includes('res.cloudinary.com')) {
+            return donation.receiptUrl
+        }
+
+        if (donation.receiptUrl && !this.storageService.isConfigured()) {
             return donation.receiptUrl
         }
 
@@ -665,15 +669,15 @@ ISKCON Ghaziabad Team
 
         const pdfBuffer = await this.generateReceiptPDF(donation, donation.receiptNumber)
 
-        // Upload to Cloudinary
+        // Upload to storage (R2)
         const filename = `receipts/${donation.receiptNumber.replace(/\s+/g, '_')}_${donationId}.pdf`
-        const cloudinaryUrl = await this.storageService.uploadFile(pdfBuffer, filename, 'application/pdf', 'image')
+        const receiptUrl = await this.storageService.uploadFile(pdfBuffer, filename, 'application/pdf', 'raw')
 
         // Update donation with receipt URL
-        donation.receiptUrl = cloudinaryUrl
+        donation.receiptUrl = receiptUrl
         await donation.save()
 
-        return cloudinaryUrl
+        return receiptUrl
     }
 
     /**

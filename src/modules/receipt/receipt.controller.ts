@@ -72,7 +72,7 @@ export class ReceiptController {
     }
 
     /**
-     * Get Cloudinary URL for receipt
+     * Get receipt storage URL
      * GET /api/receipt/url/:donationId
      */
     @Get('url/:donationId')
@@ -96,8 +96,7 @@ export class ReceiptController {
     @Get('download/:donationId')
     async downloadReceipt(@Param('donationId') donationId: string, @Res() res: Response) {
         try {
-            // For download, we still provide the buffer or redirect. 
-            // Redirecting to Cloudinary will let the browser handle it.
+            // Redirecting to storage URL lets the browser handle download/view directly.
             const url = await this.receiptService.generateReceiptPDFById(donationId)
             res.redirect(url)
         } catch (error) {

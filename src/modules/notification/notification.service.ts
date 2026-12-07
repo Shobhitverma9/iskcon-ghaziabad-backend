@@ -44,7 +44,7 @@ export class NotificationService {
                                      this.configService.get<string>('POSTMARK_BROADCAST_FROM_EMAIL')?.trim() || 
                                      'news@iskconghaziabad.com';
 
-        this.adminWhatsappNumber = this.configService.get<string>('ADMIN_WHATSAPP_NUMBER')?.trim() || '918588910062';
+        this.adminWhatsappNumber = this.configService.get<string>('ADMIN_WHATSAPP_NUMBER')?.trim() || '919217640062';
 
         this.logger.log(`📧 Email configured. From: ${this.postmarkFrom}, Broadcast: ${this.postmarkBroadcastFrom}`);
 
@@ -299,7 +299,7 @@ export class NotificationService {
                 // CC Admin
                 if (!skipCC && cleanPhone !== this.adminWhatsappNumber) {
                     this.logger.log(`📱 CC'ing admin on receipt: ${this.adminWhatsappNumber}`);
-                    const adminPayload = { ...payload, to: this.adminWhatsappNumber };
+                    const adminPayload = { ...payload, to: this.adminWhatsappNumber, message_id: `MSG-${Date.now()}-ADMIN-${Math.random().toString(36).substring(7).toUpperCase()}` };
                     await axios.post(this.timespanelBaseUrl, adminPayload, {
                         headers: {
                             'Authorization': this.timespanelApiKey,

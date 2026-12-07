@@ -46,18 +46,7 @@ export class InstagramReelsService {
 
     private async deleteFileFromStorage(fileUrl: string): Promise<void> {
         try {
-            // Extract filename from URL (assuming standard GCS URL format)
-            // https://storage.googleapis.com/bucket-name/reels/filename.ext
-            // OR if using the updated Cloudinary/etc, adjust accordingly.
-            // Based on storage.service.ts abstraction, usually we might need just the path.
-            // But let's look at how storageService handles it.
-            // If storage service doesn't expose delete, we might skip or add it.
-            // For now, let's just implement DB delete and log storage delete attempt.
-            // TODO: Implement actual storage deletion if storageService supports it.
-            // For now, assuming storageService.deleteFile exists or similar.
-            // Checking storage service... it wasn't viewed. I should check it. 
-            // I'll defer the actual storage call until I check storage service. 
-            // Actually, let's keep it simple for now and just delete from DB.
+            await this.storageService.deleteFile(fileUrl);
         } catch (error) {
             this.logger.error('Error deleting file from storage:', error);
         }

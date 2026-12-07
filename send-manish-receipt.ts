@@ -24,7 +24,7 @@ const DONOR_DETAILS = {
     createdAt: new Date("2026-07-11"),           // 11/07/2026
 };
 
-const ADMIN_PHONE = "918588910062";
+const ADMIN_PHONE = "919217640062";
 
 async function bootstrap() {
     console.log('🚀 Initializing application context...');
@@ -64,7 +64,7 @@ async function bootstrap() {
 
             console.log(`✨ SUCCESS: Receipt ${receiptNumber} generated and sent to donor WhatsApp (${DONOR_DETAILS.donorPhone})!`);
 
-            // Send WhatsApp to Admin (8588910062) with confirmation
+            // Send WhatsApp to Admin (9217640062) with confirmation
             console.log(`📱 Sending confirmation to Admin (${ADMIN_PHONE})...`);
             const adminMsg = `Hare Krishna Admin! 🙏 A manual receipt has been generated for:\n\nDonor: ${DONOR_DETAILS.donorName}\nAmount: ₹${DONOR_DETAILS.amount}\nPayment: ${DONOR_DETAILS.paymentMode}\nCity: ${DONOR_DETAILS.city}, ${DONOR_DETAILS.state} - ${DONOR_DETAILS.pincode}\nCategory: ${DONOR_DETAILS.category}\nReceipt #: ${receiptNumber}\n\nReceipt PDF has been sent to their WhatsApp (${DONOR_DETAILS.donorPhone}).`;
             await notificationService.sendWhatsapp(ADMIN_PHONE, adminMsg);

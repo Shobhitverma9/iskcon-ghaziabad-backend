@@ -21,7 +21,7 @@ export class ContactSettings {
     @Prop({ default: "info@iskconghaziabad.com" })
     email: string
 
-    @Prop({ default: "+91 85889 10062" })
+    @Prop({ default: "+91 92176 40062" })
     phone1: string
 
     @Prop({ default: "+91 92176 40062" })

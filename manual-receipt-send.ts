@@ -19,7 +19,7 @@ const DONOR_DETAILS = {
     createdAt: new Date("2026-04-20"), // 20/04/2026
 };
 
-const ADMIN_PHONE = "918588910062";
+const ADMIN_PHONE = "919217640062";
 
 async function bootstrap() {
     console.log('🚀 Initializing application context...');

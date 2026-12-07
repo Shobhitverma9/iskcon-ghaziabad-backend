@@ -28,8 +28,8 @@ async function updatePhones() {
             {},
             {
                 $set: {
-                    phone1: "+91 85889 10062",
-                    phone2: "+91 92176 40062"
+                    phone1: "+91 92176 40062",
+                    phone2: ""
                 }
             }
         )

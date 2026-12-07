@@ -24,8 +24,8 @@ export class FestivalService {
         const now = new Date();
         return this.festivalModel.find({
             isActive: true,
-            // Optional: Filter by expiration date if needed
-            // $or: [{ expirationDate: { $gte: now } }, { expirationDate: null }]
+            // Filter by expiration date so old festivals are auto-hidden
+            $or: [{ expirationDate: { $gte: now } }, { expirationDate: null }]
         }).sort({ startDate: 1 }).exec();
     }
 

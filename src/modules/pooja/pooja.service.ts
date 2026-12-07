@@ -34,7 +34,7 @@ export class PoojaService {
     const adminMsg = `New Pooja Booking Request\n\nDevotee: ${createPoojaDto.devoteeName}\nType: ${createPoojaDto.poojaType}\nDate: ${new Date(createPoojaDto.poojaDate).toLocaleDateString()}\nPhone: ${cleanPhone}\n\nPlease check the admin dashboard for approval.`;
     
     // Fire and forget
-    const adminPhone = (this.notificationService as any).adminWhatsappNumber || '918588910062';
+    const adminPhone = (this.notificationService as any).adminWhatsappNumber || '919217640062';
     this.notificationService.sendWhatsapp(adminPhone, adminMsg).catch(err => {
       this.logger.error('Failed to send admin WhatsApp notification', err);
     });
@@ -85,7 +85,7 @@ export class PoojaService {
       await this.notificationService.sendWhatsapp(booking.devotePhone, msg);
       
       // CC Admin
-      const adminPhone = (this.notificationService as any).adminWhatsappNumber || '918588910062';
+      const adminPhone = (this.notificationService as any).adminWhatsappNumber || '919217640062';
       if (booking.devotePhone.replace(/\D/g, '') !== adminPhone.replace(/\D/g, '')) {
         await this.notificationService.sendWhatsapp(adminPhone, `[ADMIN CC] ${msg}`).catch(err => 
           this.logger.error('Failed to CC admin on pooja confirmation', err)
