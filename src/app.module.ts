@@ -32,6 +32,7 @@ import { ReceiptModule } from "./modules/receipt/receipt.module"
 import { EmailBroadcastModule } from "./modules/email-broadcast/email-broadcast.module"
 import { YatraModule } from "./modules/yatra/yatra.module"
 import { AnalyticsModule } from "./modules/analytics/analytics.module"
+import { KrishnaShikshaModule } from "./modules/krishna-shiksha/krishna-shiksha.module"
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { AnalyticsModule } from "./modules/analytics/analytics.module"
     PaymentModule,
     YatraModule,
     AnalyticsModule,
+    KrishnaShikshaModule,
   ],
   providers: [
     {
