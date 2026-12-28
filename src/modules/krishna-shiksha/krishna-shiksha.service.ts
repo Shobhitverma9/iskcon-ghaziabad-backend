@@ -6,6 +6,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -31,6 +32,7 @@ import {
   SendKsEmailDto,
 } from './dto/krishna-shiksha.dto';
 import { KrishnaShikshaMailService } from './krishna-shiksha-mail.service';
+import { DEFAULT_KRISHNA_SHIKSHA_ADMINS } from './authorized-admins';
 
 export const KS_JWT_SCOPE = 'krishna-shiksha-admin';
 const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
@@ -43,9 +45,8 @@ export interface KsAdminIdentity {
 }
 
 @Injectable()
-export class KrishnaShikshaService {
+export class KrishnaShikshaService implements OnModuleInit {
   private readonly logger = new Logger(KrishnaShikshaService.name);
-  private readonly envAllowedEmails: Set<string>;
   private readonly jwtSecret: string;
 
   constructor(
@@ -59,17 +60,39 @@ export class KrishnaShikshaService {
     private readonly configService: ConfigService,
     private readonly mailService: KrishnaShikshaMailService,
   ) {
-    const rawEmails = this.configService.get<string>('KRISHNA_SHIKSHA_ADMIN_EMAILS') || '';
-    this.envAllowedEmails = new Set(
-      rawEmails
-        .split(',')
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean),
-    );
     this.jwtSecret =
       this.configService.get<string>('KRISHNA_SHIKSHA_JWT_SECRET')?.trim() ||
       this.configService.get<string>('JWT_SECRET')?.trim() ||
       'your-secret-key-change-in-production';
+  }
+
+  async onModuleInit(): Promise<void> {
+    if (DEFAULT_KRISHNA_SHIKSHA_ADMINS.length === 0) return;
+
+    try {
+      for (const entry of DEFAULT_KRISHNA_SHIKSHA_ADMINS) {
+        const email = this.normalizeEmail(entry.email);
+        if (!email) continue;
+        await this.adminModel.updateOne(
+          { email },
+          {
+            $setOnInsert: {
+              email,
+              name: entry.name?.trim() || email.split('@')[0],
+              isActive: true,
+            },
+          },
+          { upsert: true },
+        );
+      }
+      this.logger.log(
+        `Seeded ${DEFAULT_KRISHNA_SHIKSHA_ADMINS.length} default Krishna Shiksha admin(s) (insert-only).`,
+      );
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to seed default Krishna Shiksha admins: ${error?.message || error}`,
+      );
+    }
   }
 
   private normalizeEmail(email: string): string {
@@ -92,23 +115,13 @@ export class KrishnaShikshaService {
     const email = this.normalizeEmail(rawEmail);
     if (!email) return null;
 
-    const dbAdmin = await this.adminModel.findOne({ email }).lean().exec();
-    if (dbAdmin) {
-      if (!dbAdmin.isActive) return null;
-      return {
-        email,
-        name: dbAdmin.name?.trim() || email.split('@')[0],
-      };
-    }
+    const dbAdmin = await this.adminModel.findOne({ email, isActive: true }).lean().exec();
+    if (!dbAdmin) return null;
 
-    if (this.envAllowedEmails.has(email)) {
-      return {
-        email,
-        name: email.split('@')[0],
-      };
-    }
-
-    return null;
+    return {
+      email,
+      name: dbAdmin.name?.trim() || email.split('@')[0],
+    };
   }
 
   async requestOtp(rawEmail: string): Promise<{ message: string; expiresInSeconds: number }> {
