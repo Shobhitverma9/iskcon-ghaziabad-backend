@@ -9,6 +9,5 @@
  *  - Setting `isActive: false` in MongoDB will NOT be overwritten on restart.
  */
 export const DEFAULT_KRISHNA_SHIKSHA_ADMINS: Array<{ email: string; name: string }> = [
-  // Example:
-  // { email: 'krishnashiksha@iskconghaziabad.com', name: 'Krishna Shiksha Coordinator' },
+  { email: 'subalgaurdasbavs25@gmail.com', name: 'Subal Gaur Das' },
 ];
